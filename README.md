@@ -41,6 +41,28 @@ nova-mcp/
 
 ## 🛠️ Installation
 
+### Option 1: Using npx (Recommended)
+
+Add the following to your Cursor configuration:
+
+```json
+{
+  "mcpServers": {
+    "nova": {
+      "command": "npx",
+      "args": ["-y", "@meta-boltz/nova"],
+      "env": {
+        "NOVA_TASKS_DIR": ".cursor/tasks",
+        "NOVA_AUTO_OPEN": "true",
+        "NOVA_NOTIFICATIONS": "true"
+      }
+    }
+  }
+}
+```
+
+### Option 2: Local Development
+
 1. **Clone the repository**:
    ```bash
    git clone <repository-url>
@@ -57,9 +79,21 @@ nova-mcp/
    npm run build
    ```
 
-4. **Start the server**:
-   ```bash
-   npm start
+4. **Configure Cursor** to use the local build:
+   ```json
+   {
+     "mcpServers": {
+       "nova": {
+         "command": "node",
+         "args": ["/path/to/nova-mcp/dist/index.js"],
+         "env": {
+           "NOVA_TASKS_DIR": ".cursor/tasks",
+           "NOVA_AUTO_OPEN": "true",
+           "NOVA_NOTIFICATIONS": "true"
+         }
+       }
+     }
+   }
    ```
 
 ## 🔧 Development

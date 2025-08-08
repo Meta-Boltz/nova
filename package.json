@@ -1,8 +1,11 @@
 {
-  "name": "nova-mcp",
+  "name": "@meta-boltz/nova",
   "version": "1.0.0",
   "description": "Nova - Intelligent Planning and Execution MCP for Cursor",
   "main": "dist/index.js",
+  "bin": {
+    "nova": "dist/index.js"
+  },
   "type": "module",
   "scripts": {
     "build": "tsc",
@@ -14,7 +17,9 @@
     "lint": "eslint src/**/*.ts",
     "lint:fix": "eslint src/**/*.ts --fix",
     "format": "prettier --write src/**/*.ts",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "publish": "bash scripts/publish.sh",
+    "test:npx": "node test-npx-install.js"
   },
   "keywords": [
     "mcp",
@@ -29,12 +34,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-org/nova-mcp.git"
+    "url": "https://github.com/Meta-Boltz/nova.git"
   },
   "bugs": {
-    "url": "https://github.com/your-org/nova-mcp/issues"
+    "url": "https://github.com/Meta-Boltz/nova/issues"
   },
-  "homepage": "https://github.com/your-org/nova-mcp#readme",
+  "homepage": "https://github.com/Meta-Boltz/nova#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^0.4.0",
     "fs-extra": "^11.2.0",
