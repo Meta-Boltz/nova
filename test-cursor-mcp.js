@@ -12,7 +12,7 @@ console.log('🧪 Testing Nova MCP Server with Cursor simulation...');
 function testCursorMCP() {
   return new Promise((resolve, reject) => {
     // Start the MCP server (simulating Cursor's call)
-    const child = spawn('node', ['package/dist/index.js'], {
+    const child = spawn('node', ['dist/index.js'], {
       stdio: ['pipe', 'pipe', 'pipe']
     });
 
