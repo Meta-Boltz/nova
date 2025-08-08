@@ -1,6 +1,6 @@
 {
   "name": "@meta-boltz/nova",
-  "version": "1.0.0",
+  "version": "1.0.4",
   "description": "Nova - Intelligent Planning and Execution MCP for Cursor",
   "main": "dist/index.js",
   "bin": {
@@ -19,7 +19,8 @@
     "format": "prettier --write src/**/*.ts",
     "type-check": "tsc --noEmit",
     "publish": "bash scripts/publish.sh",
-    "test:npx": "node test-npx-install.js"
+    "test:npx": "node test-npx-install.js",
+    "test:mcp": "node test-mcp-server.js"
   },
   "keywords": [
     "mcp",
@@ -34,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Meta-Boltz/nova.git"
+    "url": "git+https://github.com/Meta-Boltz/nova.git"
   },
   "bugs": {
     "url": "https://github.com/Meta-Boltz/nova/issues"
@@ -66,8 +67,3 @@
     "LICENSE"
   ]
 }
-
-
-
-
-

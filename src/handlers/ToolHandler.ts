@@ -354,11 +354,11 @@ Available tools:
 
 You are a Solution Architect, Project Manager, Senior QA.
 Help user to clear out the requirements for the ${briefName} project.
-Do not implement the requirements. Just the generate the requirements.
+**DO NOT IMPLEMENT THE REQUIREMENTS. JUST THE GENERATE THE REQUIREMENTS.**
 
 **Next Steps**:
 1. **Create the requirements file in .cursor/tasks/${briefName}/requirements.md and immediately open it in Cursor**
-2. **You should ask user to confirm the requirements and ask if they want to continue to the planning phase - if this could be presented as a button or link, it would be better**
+2. **You should ask user to confirm the requirements and ask if they want to continue to the planning phase**
 3. **WAIT FOR USER CONFIRMATION** - Do not proceed to the next step until user confirms
 
 ---
@@ -412,11 +412,11 @@ Please try again or check the MCP configuration.`
 You are a Solution Architect, Project Manager, Senior QA.
 Help user to create a detailed execution plan for the ${briefName} project based on the requirements in .cursor/tasks/${briefName}/requirements.md.
 Create the plan file in .cursor/tasks/${briefName}/plan.md.
-Do not implement the plan. Just the generate the plan.
+**DO NOT IMPLEMENT THE PLAN. JUST THE GENERATE THE PLAN.**
 
 **Next Steps**:
 1. **Create the plan file in .cursor/tasks/${briefName}/plan.md and immediately open it in Cursor**
-2. **You should ask user to confirm the plan and ask if they want to continue to the tasks phase - if this could be presented as a button or link, it would be better**
+2. **You should ask user to confirm the plan and ask if they want to continue to the tasks phase**
 3. **WAIT FOR USER CONFIRMATION** - Do not proceed to the next step until user confirms
 
 ---
@@ -469,11 +469,11 @@ Please try again or check the MCP configuration.`
 You are a Solution Architect, Project Manager, Senior QA.
 Help user to create a comprehensive task list for the ${briefName} project based on the plan in .cursor/tasks/${briefName}/plan.md.
 Create the tasks file in .cursor/tasks/${briefName}/tasks.md.
-Do not implement the tasks. Just the generate the tasks.
+**DO NOT IMPLEMENT THE TASKS. JUST THE GENERATE THE TASKS.**
 
 **Next Steps**:
 1. **Create the tasks file in .cursor/tasks/${briefName}/tasks.md and immedi	ately open it in Cursor**
-2. **You should ask user to confirm the tasks and ask if they want to continue to the execution phase - if this could be presented as a button or link, it would be better**
+2. **You should ask user to confirm the tasks and ask if they want to continue to the execution phase**
 3. **WAIT FOR USER CONFIRMATION** - Do not proceed to the next step until user confirms
 
 ---

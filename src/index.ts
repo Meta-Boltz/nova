@@ -32,24 +32,48 @@ class NovaMCPServer {
 	private setupToolHandlers() {
 		// Tool: List available tools
 		this.server.setRequestHandler(ListToolsRequestSchema, async () => {
+			console.log('🔧 Listing available tools...');
+			const tools = this.toolHandler.getAvailableTools();
+			console.log(`Found ${tools.length} tools`);
 			return {
-				tools: this.toolHandler.getAvailableTools()
+				tools: tools
 			};
 		});
 
 		// Handle tool calls
 		this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+			console.log(`🛠️ Tool call: ${request.params.name}`);
 			const { name, arguments: args } = request.params;
 			return await this.toolHandler.handleToolCall(name, args);
 		});
 	}
 
 	async run() {
-		await this.server.connect(new StdioServerTransport());
-		console.log('🚀 Nova MCP Server is running...');
+		try {
+			console.log('🚀 Starting Nova MCP Server...');
+			await this.server.connect(new StdioServerTransport());
+			console.log('✅ Nova MCP Server is running and ready for connections');
+		} catch (error) {
+			console.error('❌ Failed to start Nova MCP Server:', error);
+			process.exit(1);
+		}
 	}
 }
 
 // Start the server
 const server = new NovaMCPServer();
-server.run().catch(console.error);
+server.run().catch((error) => {
+	console.error('❌ Nova MCP Server crashed:', error);
+	process.exit(1);
+});
+
+// Handle process termination
+process.on('SIGINT', () => {
+	console.log('🛑 Shutting down Nova MCP Server...');
+	process.exit(0);
+});
+
+process.on('SIGTERM', () => {
+	console.log('🛑 Shutting down Nova MCP Server...');
+	process.exit(0);
+});
