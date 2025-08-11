@@ -41,7 +41,43 @@ nova-mcp/
 
 ## 🛠️ Installation
 
-### Option 1: Using npx (Recommended)
+### Option 1: Local Installation (Recommended for Windows)
+
+For Windows machines, local installation is the most reliable method:
+
+```bash
+# Clone the repository
+git clone https://github.com/Meta-Boltz/nova.git
+cd nova
+
+# Install dependencies
+npm install
+
+# Build the project
+npm run build
+```
+
+Then add to your Cursor configuration:
+
+```json
+{
+  "mcpServers": {
+    "nova": {
+      "command": "node",
+      "args": ["C:/path/to/nova/dist/index.js"],
+      "env": {
+        "NOVA_TASKS_DIR": ".cursor/tasks",
+        "NOVA_AUTO_OPEN": "true",
+        "NOVA_NOTIFICATIONS": "true"
+      }
+    }
+  }
+}
+```
+
+**Windows Quick Setup**: Run `install-windows.bat` for automated installation.
+
+### Option 2: Using npx (Linux/macOS)
 
 Add the following to your Cursor configuration:
 
@@ -61,7 +97,7 @@ Add the following to your Cursor configuration:
 }
 ```
 
-### Option 2: Local Development
+### Option 3: Local Development
 
 1. **Clone the repository**:
    ```bash

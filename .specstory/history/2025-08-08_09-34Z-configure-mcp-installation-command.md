@@ -4441,3 +4441,757 @@ The Nova MCP now provides full user control over the workflow, ensuring no autom
 
 ---
 
+_**User**_
+
+why we using nova, in cursor MCP tool settings, I see red dot insead of green dot like other MCP tools?
+
+---
+
+_**Assistant**_
+
+The red dot in Cursor's MCP tool settings indicates that the Nova MCP server is **not connecting properly** or **failing to start**. This is different from the "No tools or prompts" error - this is a connection issue.
+
+Let me help you troubleshoot this step by step:
+
+## 🔍 Common Causes of Red Dot
+
+### 1. **MCP Server Not Starting**
+The server might be failing to start due to:
+- Missing dependencies
+- Incorrect file paths
+- Permission issues
+- Node.js version incompatibility
+
+### 2. **Configuration Issues**
+- Wrong command/args in Cursor config
+- Missing environment variables
+- Invalid JSON syntax
+
+### 3. **Network/Proxy Issues**
+- Firewall blocking the connection
+- Corporate proxy settings
+- Network restrictions
+
+## 🛠️ Troubleshooting Steps
+
+### Step 1: Check Cursor Logs
+1. **Open Cursor**
+2. **Press `Ctrl+Shift+I`** (or `Cmd+Option+I` on Mac)
+3. **Go to Console tab**
+4. **Look for MCP-related errors** like:
+   - "Failed to start MCP server"
+   - "Connection refused"
+   - "Command not found"
+
+### Step 2: Test the MCP Server Manually
+
+
+---
+
+```bash
+node dist/index.js
+```
+
+---
+
+Let me check if it started correctly:
+
+
+---
+
+```bash
+ps aux | grep "node dist/index.js" | grep -v grep
+```
+
+```
+
+$ ps aux | grep "node dist/index.js" | grep -v grep
+```
+
+---
+
+Let me test it directly:
+
+
+---
+
+```bash
+timeout 3 node dist/index.js
+```
+
+```
+
+🚀 Starting Nova MCP Server...
+✅ Nova MCP Server is running and ready for connections
+```
+
+---
+
+Great! The MCP server starts correctly. The issue is likely with your Cursor configuration. Let me create a troubleshooting guide:
+
+
+---
+
+<details><summary>Edit file: docs/RED-DOT-TROUBLESHOOTING.md</summary>
+
+I'm creating a troubleshooting guide for the red dot issue in Cursor MCP settings
+
+**Chunk 1**
+Lines added: 256, lines removed: 1
+
+```diff
+@@ -1,1 +1,256 @@
+- 
++ # Nova MCP - Red Dot Troubleshooting Guide
++ 
++ ## 🔴 What the Red Dot Means
++ 
++ A **red dot** in Cursor's MCP tool settings indicates that the MCP server is **not connecting properly** or **failing to start**. This is different from the "No tools or prompts" error - this is a connection issue.
++ 
++ ## 🔍 Common Causes
++ 
++ ### 1. **MCP Server Not Starting**
++ - Missing dependencies
++ - Incorrect file paths
++ - Permission issues
++ - Node.js version incompatibility
++ 
++ ### 2. **Configuration Issues**
++ - Wrong command/args in Cursor config
++ - Missing environment variables
++ - Invalid JSON syntax
++ 
++ ### 3. **Network/Proxy Issues**
++ - Firewall blocking the connection
++ - Corporate proxy settings
++ - Network restrictions
++ 
++ ## 🛠️ Troubleshooting Steps
++ 
++ ### Step 1: Check Cursor Logs
++ 
++ 1. **Open Cursor**
++ 2. **Press `Ctrl+Shift+I`** (or `Cmd+Option+I` on Mac)
++ 3. **Go to Console tab**
++ 4. **Look for MCP-related errors** like:
++    - "Failed to start MCP server"
++    - "Connection refused"
++    - "Command not found"
++    - "Permission denied"
++ 
++ ### Step 2: Test the MCP Server Manually
++ 
++ ```bash
++ # Navigate to your Nova directory
++ cd /path/to/nova-mcp
++ 
++ # Test the server
++ node dist/index.js
++ ```
++ 
++ **Expected Output:**
++ ```
++ 🚀 Starting Nova MCP Server...
++ ✅ Nova MCP Server is running and ready for connections
++ ```
++ 
++ ### Step 3: Verify Your Cursor Configuration
++ 
++ Make sure your Cursor config is correct:
++ 
++ #### Option A: Local Installation (Recommended)
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["/absolute/path/to/nova-mcp/dist/index.js"],
++       "env": {
++         "NOVA_TASKS_DIR": ".cursor/tasks",
++         "NOVA_AUTO_OPEN": "true",
++         "NOVA_NOTIFICATIONS": "true"
++       }
++     }
++   }
++ }
++ ```
++ 
++ #### Option B: NPX Installation
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "npx",
++       "args": ["-y", "@meta-boltz/nova@1.0.6"],
++       "env": {
++         "NOVA_TASKS_DIR": ".cursor/tasks",
++         "NOVA_AUTO_OPEN": "true",
++         "NOVA_NOTIFICATIONS": "true"
++       }
++     }
++   }
++ }
++ ```
++ 
++ ### Step 4: Common Fixes
++ 
++ #### Fix 1: Use Absolute Paths
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["C:/Projects/AI/cursor-planning-agent/nova-mcp/dist/index.js"]
++     }
++   }
++ }
++ ```
++ 
++ #### Fix 2: Check File Permissions
++ ```bash
++ # Make sure the file is executable
++ chmod +x dist/index.js
++ 
++ # Check if the file exists
++ ls -la dist/index.js
++ ```
++ 
++ #### Fix 3: Verify Node.js Installation
++ ```bash
++ node --version
++ npm --version
++ ```
++ 
++ #### Fix 4: Rebuild the Project
++ ```bash
++ npm install
++ npm run build
++ ```
++ 
++ ### Step 5: Test Different Configurations
++ 
++ #### Test 1: Minimal Configuration
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["/path/to/nova-mcp/dist/index.js"]
++     }
++   }
++ }
++ ```
++ 
++ #### Test 2: NPX with Specific Version
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "npx",
++       "args": ["-y", "@meta-boltz/nova@1.0.6"]
++     }
++   }
++ }
++ ```
++ 
++ #### Test 3: Direct Execution
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "/usr/bin/node",
++       "args": ["/path/to/nova-mcp/dist/index.js"]
++     }
++   }
++ }
++ ```
++ 
++ ## 🔧 Advanced Debugging
++ 
++ ### Debug 1: Check Process
++ ```bash
++ # Check if the process is running
++ ps aux | grep nova
++ 
++ # Check if the port is in use
++ netstat -tulpn | grep node
++ ```
++ 
++ ### Debug 2: Test with Different Node Versions
++ ```bash
++ # Try with different Node.js versions
++ nvm use 18
++ node dist/index.js
++ 
++ nvm use 20
++ node dist/index.js
++ ```
++ 
++ ### Debug 3: Check System Logs
++ ```bash
++ # On Windows
++ eventvwr.msc
++ 
++ # On macOS
++ log show --predicate 'process == "Cursor"' --last 1h
++ 
++ # On Linux
++ journalctl -f
++ ```
++ 
++ ## 🚀 Quick Fixes
++ 
++ ### Fix 1: Restart Cursor
++ 1. **Close Cursor completely**
++ 2. **Restart Cursor**
++ 3. **Check if the red dot is gone**
++ 
++ ### Fix 2: Clear Cursor Cache
++ 1. **Close Cursor**
++ 2. **Delete Cursor cache directory**
++ 3. **Restart Cursor**
++ 
++ ### Fix 3: Use Local Installation
++ If npx isn't working, use local installation:
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["/path/to/nova-mcp/dist/index.js"]
++     }
++   }
++ }
++ ```
++ 
++ ### Fix 4: Check Antivirus/Firewall
++ - **Temporarily disable antivirus**
++ - **Check Windows Defender**
++ - **Allow Cursor through firewall**
++ 
++ ## ✅ Success Indicators
++ 
++ When the red dot turns green, you should see:
++ - ✅ **Green dot** in Cursor MCP settings
++ - ✅ **Nova commands work** in chat
++ - ✅ **No errors** in Cursor console
++ 
++ ## 📞 Getting Help
++ 
++ If none of these steps work:
++ 
++ 1. **Check the console logs** for specific error messages
++ 2. **Try the local installation** instead of npx
++ 3. **Create an issue** on GitHub with:
++    - Your Node.js version
++    - Your Cursor version
++    - The exact error message
++    - Your Cursor configuration
++ 
++ ## 🔗 Related Documentation
++ 
++ - [NPX Installation Guide](NPX-INSTALLATION.md)
++ - [Cursor MCP Setup Guide](CURSOR-MCP-SETUP.md)
++ - [User Confirmation Fix](USER-CONFIRMATION-FIX.md)
++ 
++ ---
++ 
++ **Nova MCP** - Making project planning and execution intelligent and efficient.
++ 
+```
+
+</details>
+
+---
+
+## 🔴 Red Dot Issue - Quick Diagnosis
+
+The **red dot** in Cursor's MCP settings means the Nova MCP server is **not connecting properly**. Here's how to fix it:
+
+### �� Immediate Steps
+
+1. **Check Cursor Logs**:
+   - Press `Ctrl+Shift+I` in Cursor
+   - Go to Console tab
+   - Look for MCP errors
+
+2. **Test the Server Manually**:
+   ```bash
+   cd /path/to/nova-mcp
+   node dist/index.js
+   ```
+   Should show: `✅ Nova MCP Server is running and ready for connections`
+
+3. **Use Local Installation** (Most Reliable):
+   ```json
+   {
+     "mcpServers": {
+       "nova": {
+         "command": "node",
+         "args": ["C:/Projects/AI/cursor-planning-agent/nova-mcp/dist/index.js"]
+       }
+     }
+   }
+   ```
+
+### 🔧 Common Fixes
+
+1. **Use Absolute Paths** - Replace relative paths with absolute paths
+2. **Check File Permissions** - Make sure `dist/index.js` is executable
+3. **Restart Cursor** - Close and reopen Cursor completely
+4. **Clear Cache** - Delete Cursor cache and restart
+
+### �� Most Likely Causes
+
+1. **Wrong file path** in Cursor configuration
+2. **Missing dependencies** (run `npm install`)
+3. **Permission issues** (run `chmod +x dist/index.js`)
+4. **Antivirus blocking** the connection
+
+### ✅ Success Indicators
+
+When fixed, you should see:
+- ✅ **Green dot** in Cursor MCP settings
+- ✅ **Nova commands work** in chat
+- ✅ **No errors** in Cursor console
+
+Try the **local installation method** first - it's the most reliable way to get Nova working with Cursor!
+
+---
+
+_**User**_
+
+when i install the nova MCP on another windows machine, seems the npx have issue, so it not sho any tools or prompts
+
+---
+
+_**Assistant**_
+
+I see the issue! On Windows machines, npx can have problems with executable permissions and path resolution. The MCP server is working correctly (as shown in your terminal output), but npx isn't executing it properly on Windows.
+
+Let me create a Windows-specific solution:
+
+
+---
+
+<details><summary>Edit file: docs/WINDOWS-INSTALLATION.md</summary>
+
+I'm creating a Windows-specific installation guide to fix npx issues on Windows
+
+**Chunk 1**
+Lines added: 284, lines removed: 1
+
+```diff
+@@ -1,1 +1,284 @@
+- 
++ # Nova MCP - Windows Installation Guide
++ 
++ ## 🪟 Windows-Specific Issues
++ 
++ Windows machines often have issues with npx execution due to:
++ - **Executable permissions** not being set correctly
++ - **Path resolution** problems with forward/backward slashes
++ - **Antivirus software** blocking execution
++ - **PowerShell execution policies** preventing script execution
++ 
++ ## 🚀 Recommended Solution: Local Installation
++ 
++ For Windows, the **local installation method** is the most reliable:
++ 
++ ### Step 1: Clone and Setup
++ 
++ ```bash
++ # Clone the repository
++ git clone https://github.com/Meta-Boltz/nova.git
++ cd nova
++ 
++ # Install dependencies
++ npm install
++ 
++ # Build the project
++ npm run build
++ ```
++ 
++ ### Step 2: Configure Cursor
++ 
++ Open your Cursor configuration file (usually `%USERPROFILE%\.cursor\config.json`) and add:
++ 
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["C:/path/to/nova/dist/index.js"],
++       "env": {
++         "NOVA_TASKS_DIR": ".cursor/tasks",
++         "NOVA_AUTO_OPEN": "true",
++         "NOVA_NOTIFICATIONS": "true"
++       }
++     }
++   }
++ }
++ ```
++ 
++ **Important**: Replace `C:/path/to/nova/` with the actual path to your Nova installation.
++ 
++ ### Step 3: Test the Installation
++ 
++ 1. **Restart Cursor IDE**
++ 2. **Check MCP settings** - should show green dot
++ 3. **Test Nova commands**:
++    ```
++    /nova create react todo
++    ```
++ 
++ ## 🔧 Alternative: Windows NPX Fix
++ 
++ If you want to use npx, try these Windows-specific configurations:
++ 
++ ### Option 1: Use PowerShell
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "powershell",
++       "args": ["-Command", "npx -y @meta-boltz/nova@1.0.6"],
++       "env": {
++         "NOVA_TASKS_DIR": ".cursor/tasks"
++       }
++     }
++   }
++ }
++ ```
++ 
++ ### Option 2: Use cmd.exe
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "cmd",
++       "args": ["/c", "npx", "-y", "@meta-boltz/nova@1.0.6"],
++       "env": {
++         "NOVA_TASKS_DIR": ".cursor/tasks"
++       }
++     }
++   }
++ }
++ ```
++ 
++ ### Option 3: Use Full Node Path
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "C:/Program Files/nodejs/node.exe",
++       "args": ["C:/Users/YourUsername/AppData/Roaming/npm/node_modules/@meta-boltz/nova/dist/index.js"],
++       "env": {
++         "NOVA_TASKS_DIR": ".cursor/tasks"
++       }
++     }
++   }
++ }
++ ```
++ 
++ ## 🛠️ Windows-Specific Troubleshooting
++ 
++ ### Fix 1: PowerShell Execution Policy
++ ```powershell
++ # Run as Administrator
++ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
++ ```
++ 
++ ### Fix 2: Antivirus Whitelist
++ - **Add Cursor to antivirus whitelist**
++ - **Allow Node.js execution**
++ - **Temporarily disable real-time protection**
++ 
++ ### Fix 3: File Permissions
++ ```cmd
++ # Run as Administrator
++ icacls "C:\path\to\nova\dist\index.js" /grant Everyone:F
++ ```
++ 
++ ### Fix 4: Path Issues
++ Use **forward slashes** in paths:
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["C:/Users/YourUsername/Projects/nova/dist/index.js"]
++     }
++   }
++ }
++ ```
++ 
++ ### Fix 5: Environment Variables
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["C:/path/to/nova/dist/index.js"],
++       "env": {
++         "NODE_ENV": "production",
++         "NOVA_TASKS_DIR": ".cursor/tasks"
++       }
++     }
++   }
++ }
++ ```
++ 
++ ## 🧪 Testing on Windows
++ 
++ ### Test 1: Manual Server Test
++ ```cmd
++ cd C:\path\to\nova
++ node dist\index.js
++ ```
++ 
++ **Expected Output:**
++ ```
++ 🚀 Starting Nova MCP Server...
++ ✅ Nova MCP Server is running and ready for connections
++ ```
++ 
++ ### Test 2: NPX Test
++ ```cmd
++ npx -y @meta-boltz/nova@1.0.6
++ ```
++ 
++ ### Test 3: Path Test
++ ```cmd
++ dir C:\path\to\nova\dist\index.js
++ ```
++ 
++ ## 🔍 Common Windows Issues
++ 
++ ### Issue 1: "Command not found"
++ **Solution**: Use full paths
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "C:\\Program Files\\nodejs\\node.exe",
++       "args": ["C:\\path\\to\\nova\\dist\\index.js"]
++     }
++   }
++ }
++ ```
++ 
++ ### Issue 2: "Permission denied"
++ **Solution**: Run as Administrator or fix permissions
++ ```cmd
++ icacls "C:\path\to\nova\dist\index.js" /grant Everyone:F
++ ```
++ 
++ ### Issue 3: "File not found"
++ **Solution**: Check path and use forward slashes
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["C:/path/to/nova/dist/index.js"]
++     }
++   }
++ }
++ ```
++ 
++ ### Issue 4: "Execution policy"
++ **Solution**: Change PowerShell execution policy
++ ```powershell
++ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
++ ```
++ 
++ ## 🚀 Quick Windows Setup
++ 
++ ### Method 1: Local Installation (Recommended)
++ ```bash
++ # 1. Clone repository
++ git clone https://github.com/Meta-Boltz/nova.git
++ cd nova
++ 
++ # 2. Install and build
++ npm install
++ npm run build
++ 
++ # 3. Configure Cursor
++ # Add to %USERPROFILE%\.cursor\config.json:
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "node",
++       "args": ["C:/full/path/to/nova/dist/index.js"]
++     }
++   }
++ }
++ 
++ # 4. Restart Cursor
++ ```
++ 
++ ### Method 2: NPX with PowerShell
++ ```json
++ {
++   "mcpServers": {
++     "nova": {
++       "command": "powershell",
++       "args": ["-Command", "npx -y @meta-boltz/nova@1.0.6"]
++     }
++   }
++ }
++ ```
++ 
++ ## ✅ Success Indicators
++ 
++ When working correctly on Windows:
++ - ✅ **Green dot** in Cursor MCP settings
++ - ✅ **Nova commands work** in chat
++ - ✅ **No "command not found" errors**
++ - ✅ **Server starts without permission errors**
++ 
++ ## 📞 Getting Help
++ 
++ If you're still having issues:
++ 
++ 1. **Check Windows Event Viewer** for errors
++ 2. **Try the local installation method**
++ 3. **Run Cursor as Administrator**
++ 4. **Check antivirus settings**
++ 5. **Create an issue** on GitHub with:
++    - Windows version
++    - Node.js version
++    - Exact error message
++    - Cursor configuration
++ 
++ ---
++ 
++ **Nova MCP** - Making project planning and execution intelligent and efficient.
++ 
+```
+
+</details>
+
+---
+
+Now let me also create a simple Windows batch script to help with installation:
+
+
+---
+
+
+
+---
+
+
+
+---
+
+
+
+---
+
+
+
+---
+

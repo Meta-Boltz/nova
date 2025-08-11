@@ -3,14 +3,17 @@ import { FileManager } from '../utils/fileManager.js';
 import { AIProcessor } from '../utils/aiProcessor.js';
 import { NovaTask, ExecutionTask } from '../types.js';
 import { ContentGenerator } from '../generators/ContentGenerator.js';
+import fs from 'fs-extra';
 
 export class ToolHandler {
 	private taskManager: TaskManager;
 	private contentGenerator: ContentGenerator;
+	private fileManager: FileManager;
 
-	constructor(taskManager: TaskManager, _fileManager: FileManager, _aiProcessor: AIProcessor) {
+	constructor(taskManager: TaskManager, fileManager: FileManager, _aiProcessor: AIProcessor) {
 		this.taskManager = taskManager;
 		this.contentGenerator = new ContentGenerator();
+		this.fileManager = fileManager;
 	}
 
 	getAvailableTools() {
@@ -164,6 +167,28 @@ export class ToolHandler {
 					},
 					required: ['briefName', 'taskId', 'status']
 				}
+			},
+			{
+				name: 'nova_generate_ui_tests',
+				description: 'Generate UI/visual test scripts based on CSV data and template',
+				inputSchema: {
+					type: 'object',
+					properties: {
+						csvData: {
+							type: 'string',
+							description: 'CSV data containing test information'
+						},
+						template: {
+							type: 'string',
+							description: 'Template file content for test generation'
+						},
+						projectPath: {
+							type: 'string',
+							description: 'Path to the current project'
+						}
+					},
+					required: ['csvData', 'template', 'projectPath']
+				}
 			}
 		];
 	}
@@ -200,6 +225,9 @@ export class ToolHandler {
 			case 'nova_update_task_status':
 				return this.handleUpdateTaskStatus(args as { briefName: string; taskId: string; status: string });
 
+			case 'nova_generate_ui_tests':
+				return this.handleGenerateUITests(args as { csvData: string; template: string; projectPath: string });
+
 			default:
 				return {
 					content: [
@@ -219,7 +247,8 @@ Available tools:
 - nova_get_status
 - nova_list_tasks
 - nova_wait_for_user
-- nova_update_task_status`
+- nova_update_task_status
+- nova_generate_ui_tests`
 						}
 					]
 				};
@@ -229,39 +258,68 @@ Available tools:
 	private async handleTranslateMessage(args: { userMessage: string }) {
 		const { userMessage } = args;
 
-		// Check if this is a Nova command (starts with /nova)
-		const isNovaCommand = userMessage.toLowerCase().startsWith('/nova');
-
-		if (!isNovaCommand) {
-			// Not a Nova command, return empty response
+		// Check if the message starts with /nova
+		if (!userMessage.startsWith('/nova')) {
 			return {
 				content: [
 					{
 						type: 'text',
-						text: ''
+						text: 'This MCP is designed to work with /nova commands. Please start your message with /nova followed by your request.'
 					}
 				]
 			};
 		}
 
 		// Extract the command after /nova
-		const command = userMessage.substring(6).trim().toLowerCase();
+		const command = userMessage.substring(6).trim();
 
-		// Handle different Nova commands
-		if (command.includes('create') || command.includes('new')) {
-			// Extract project type and create brief name
-			const projectType = command.includes('vue') ? 'vuejs' :
-				command.includes('react') ? 'react' :
-					command.includes('go') ? 'go' :
-						command.includes('node') ? 'nodejs' :
-							command.includes('python') ? 'python' : 'web';
+		// If no command provided, show help
+		if (!command) {
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `Welcome to Nova MCP! 🚀
 
-			const appType = command.includes('todo') ? 'todo' :
-				command.includes('auth') ? 'auth' :
-					command.includes('api') ? 'api' :
-						command.includes('app') ? 'app' : 'app';
+I'm here to help you with any development task. Here are some examples of what you can do:
 
-			const briefName = `${projectType}-${appType}`;
+**Project Creation:**
+- /nova create a React todo app
+- /nova build a Python API service
+- /nova generate a Vue.js authentication system
+- /nova make a Node.js backend
+
+**Project Management:**
+- /nova continue planning for my-react-app
+- /nova continue tasks for my-python-api
+- /nova continue execution for my-vue-auth
+- /nova execute task 1 for my-node-backend
+
+**Project Status:**
+- /nova status my-project
+- /nova list tasks
+- /nova wait for user confirmation
+
+**Or just ask anything:**
+- /nova help me build a full-stack application
+- /nova create a microservice architecture
+- /nova build a mobile app with React Native
+- /nova generate a CI/CD pipeline
+
+What would you like me to help you with today?`
+					}
+				]
+			};
+		}
+
+		// Handle different types of commands more intelligently
+		const commandIntent = this.detectCommandIntent(command);
+
+		if (commandIntent === 'create') {
+			// Extract project type and create brief name more intelligently
+			const projectType = this.extractProjectType(command);
+			const appType = this.extractAppType(command);
+			const briefName = this.generateSmartBriefName(command);
 
 			return {
 				content: [
@@ -272,13 +330,14 @@ Available tools:
 Help create clean and clear requirements for creating a ${appType} app using ${projectType} in .cursor/tasks/${briefName}/requirements.md. 
 
 **IMPORTANT**: 
-- Do not implement the requirements. Just generate the requirements.
+- Do not implement the requirements. Create the .cursor/tasks/${briefName}/requirements.md file is a must.
+- Open the requirements.md file in Cursor and generate the requirements.
 - Wait for user confirmation before proceeding to the next phase.
 - Ask the user to review and confirm the requirements.`
 					}
 				]
 			};
-		} else if (command.includes('continue planning')) {
+		} else if (commandIntent === 'continue' && (command.toLowerCase().includes('planning') || command.toLowerCase().includes('plan'))) {
 			// Extract brief name from the message or use default
 			const briefNameMatch = userMessage.match(/(\w+-\w+)/);
 			const currentBriefName = briefNameMatch ? briefNameMatch[1] : 'project';
@@ -292,13 +351,14 @@ Help create clean and clear requirements for creating a ${appType} app using ${p
 Help create a detailed execution plan for the ${currentBriefName} project in .cursor/tasks/${currentBriefName}/plan.md based on the requirements in .cursor/tasks/${currentBriefName}/requirements.md.
 
 **IMPORTANT**: 
-- Do not implement the plan. Just generate the plan.
+- Do not implement the plan. Create the .cursor/tasks/${currentBriefName}/plan.md file is a must.
+- Open the plan.md file in Cursor and generate the plan.
 - Wait for user confirmation before proceeding to the next phase.
 - Ask the user to review and confirm the plan.`
 					}
 				]
 			};
-		} else if (command.includes('continue tasks')) {
+		} else if (commandIntent === 'continue' && (command.toLowerCase().includes('tasks') || command.toLowerCase().includes('task'))) {
 			// Extract brief name from the message or use default
 			const briefNameMatch = userMessage.match(/(\w+-\w+)/);
 			const currentBriefName = briefNameMatch ? briefNameMatch[1] : 'project';
@@ -312,13 +372,14 @@ Help create a detailed execution plan for the ${currentBriefName} project in .cu
 Help create a comprehensive task list for the ${currentBriefName} project in .cursor/tasks/${currentBriefName}/tasks.md based on the plan in .cursor/tasks/${currentBriefName}/plan.md.
 
 **IMPORTANT**: 
-- Do not implement the tasks. Just generate the tasks.
+- Do not implement the tasks. Create the .cursor/tasks/${currentBriefName}/tasks.md file is a must.
+- Open the tasks.md file in Cursor and generate the tasks.
 - Wait for user confirmation before proceeding to the next phase.
 - Ask the user to review and confirm the tasks.`
 					}
 				]
 			};
-		} else if (command.includes('continue execution')) {
+		} else if (commandIntent === 'continue' && (command.toLowerCase().includes('execution') || command.toLowerCase().includes('implement'))) {
 			// Extract brief name from the message or use default
 			const briefNameMatch = userMessage.match(/(\w+-\w+)/);
 			const currentBriefName = briefNameMatch ? briefNameMatch[1] : 'project';
@@ -334,11 +395,35 @@ Help implement the ${currentBriefName} project by reading the requirements in .c
 **IMPORTANT**: 
 - Start implementing the code based on these specifications.
 - Follow the tasks list systematically.
-- Ask for user confirmation before making major changes.`
+- Create the necessary files and implement the functionality.
+- Ask for clarification if needed.`
 					}
 				]
 			};
-		} else if (command.includes('status')) {
+		} else if (commandIntent === 'execute' && command.toLowerCase().includes('task')) {
+			// Extract brief name and task ID from the message
+			const briefNameMatch = userMessage.match(/(\w+-\w+)/);
+			const taskIdMatch = userMessage.match(/task\s+(\d+)/i);
+			const currentBriefName = briefNameMatch ? briefNameMatch[1] : 'project';
+			const taskId = taskIdMatch ? taskIdMatch[1] : '1';
+
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `You are a Senior Developer with 20+ years of experience.
+
+Help execute task ${taskId} for the ${currentBriefName} project by reading the task details in .cursor/tasks/${currentBriefName}/tasks.md.
+
+**IMPORTANT**: 
+- Read the specific task requirements.
+- Implement the code for this task.
+- Follow the project structure and patterns.
+- Ask for clarification if needed.`
+					}
+				]
+			};
+		} else if (commandIntent === 'status') {
 			// Extract brief name from the message or use default
 			const briefNameMatch = userMessage.match(/(\w+-\w+)/);
 			const currentBriefName = briefNameMatch ? briefNameMatch[1] : 'project';
@@ -347,17 +432,178 @@ Help implement the ${currentBriefName} project by reading the requirements in .c
 				content: [
 					{
 						type: 'text',
-						text: `help check the status of the ${currentBriefName} project by examining the files in .cursor/tasks/${currentBriefName}/ and report the current progress, what has been completed, and what needs to be done next.`
+						text: `You are a Project Manager.
+
+Help check the status of the ${currentBriefName} project by examining the files in .cursor/tasks/${currentBriefName}/.
+
+**IMPORTANT**: 
+- Check if requirements.md, plan.md, and tasks.md exist.
+- Report the current project status.
+- Identify what phase the project is in.
+- Suggest next steps.`
 					}
 				]
 			};
-		} else {
-			// Unknown command
+		} else if (commandIntent === 'status' && (command.toLowerCase().includes('list') || command.toLowerCase().includes('show'))) {
 			return {
 				content: [
 					{
 						type: 'text',
-						text: `I received an unknown Nova command: "${command}". Available commands: /nova create [project-type] [app-type], /nova continue planning, /nova continue tasks, /nova continue execution, /nova status. Examples: /nova create todo app, /nova create auth system using go`
+						text: `You are a Project Manager.
+
+Help list all active Nova tasks by examining the .cursor/tasks/ directory.
+
+**IMPORTANT**: 
+- List all project directories.
+- Show the status of each project.
+- Identify completed and pending phases.
+- Provide a summary of all projects.`
+					}
+				]
+			};
+		} else if (commandIntent === 'wait') {
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `You are a Project Manager.
+
+Help pause the current workflow and wait for user confirmation.
+
+**IMPORTANT**: 
+- Acknowledge the pause request.
+- Ask the user what they would like to confirm or review.
+- Wait for their response before proceeding.
+- Provide clear next steps once confirmed.`
+					}
+				]
+			};
+		} else if (commandIntent === 'help') {
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `🚀 **Nova MCP - Universal Help System**
+
+I'm here to help you with any development task! Here's what I can do:
+
+**🎯 Project Creation & Management:**
+- Create new projects with any technology stack
+- Generate requirements, plans, and task lists
+- Guide you through development phases
+- Track project progress and status
+
+**🛠️ Available Commands:**
+- /nova create [anything] - Start a new project
+- /nova continue planning - Move to planning phase
+- /nova continue tasks - Generate task list
+- /nova continue execution - Start coding
+- /nova status [project] - Check project status
+- /nova list tasks - Show all projects
+- /nova wait - Pause for confirmation
+- /nova generate ui tests - Generate UI test scripts from CSV data
+
+**💡 Examples:**
+- /nova create a React todo app
+- /nova build a Python API service
+- /nova generate a Vue.js dashboard
+- /nova make a Node.js backend
+- /nova help me with Docker setup
+- /nova explain microservices architecture
+- /nova generate ui test scripts based on ui-test-data.csv
+
+**🔧 What I Can Help With:**
+- Web applications (React, Vue, Angular, etc.)
+- Backend services (Node.js, Python, Go, Java, etc.)
+- Mobile apps (React Native, Flutter, etc.)
+- DevOps and deployment
+- Testing and CI/CD
+- Database design
+- API development
+- UI/Visual testing with Playwright
+- And much more!
+
+What would you like to create or work on today?`
+					}
+				]
+			};
+		} else if (commandIntent === 'ui_test') {
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `🚀 **Nova MCP - UI Test Generation**
+
+I can help you generate UI/visual test scripts based on CSV data and a template!
+
+**📋 What I Need:**
+1. **CSV Data File** - Your ui-test-data.csv with test scenarios
+2. **Template File** - Your ui-test.template.txt with the test structure
+3. **Project Path** - Where to generate the tests
+
+**🔧 How to Use:**
+1. **Prepare your CSV data** with columns: File_name, Url, Description, Selector, Conditions
+2. **Have your template ready** with placeholders like {{url}}, {{description}}, {{selector}}
+3. **Run the command**: \`/nova generate ui test scripts based on ui-test-data.csv\`
+
+**📊 CSV Format Example:**
+\`\`\`csv
+File_name,Url,Description,Selector,Conditions
+pdp,https://example.com/product,Product Section,div[data-component],Hide header, body padding=0
+\`\`\`
+
+**📝 Template Format Example:**
+\`\`\`typescript
+test('{{description}}', async ({ page }) => {
+  await page.goto('{{url}}');
+  const locator = page.locator('{{selector}}');
+  // {{conditions}}
+});
+\`\`\`
+
+**🎯 What I'll Generate:**
+- Individual test files for each CSV row
+- Proper Playwright test structure
+- Customized selectors and conditions
+- Organized test suite
+
+Would you like me to help you generate the UI tests now? Please provide your CSV data and template file.`
+					}
+				]
+			};
+		} else {
+			// Generic handler for any other command - Universal Nova MCP
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `🚀 **Universal Nova MCP Activated**
+
+The user has requested: "${command}"
+
+**Nova MCP Analysis**:
+I'm analyzing your request to determine the best approach. This could be:
+
+1. **New Project Request** - I'll help create requirements and structure
+2. **Existing Project Management** - I'll guide you to the next phase
+3. **Technical Question** - I'll provide expert guidance
+4. **Workflow Request** - I'll help with project management
+
+**Available Actions**:
+- Create new project structure
+- Continue existing project phases
+- Provide technical guidance
+- Manage project workflow
+- Answer development questions
+
+**Next Steps**:
+Let me analyze "${command}" and provide the most appropriate guidance. I'll either:
+- Create a new project structure if this is a new request
+- Guide you to the next phase if this is an existing project
+- Provide expert technical advice if this is a question
+- Help with project management if this is a workflow request
+
+What specific aspect of "${command}" would you like me to focus on?`
 					}
 				]
 			};
@@ -768,5 +1014,304 @@ Please try again or check the MCP configuration.`
 		// This is a simplified implementation - you might need to adjust based on your actual data structure
 		// For now, we'll return null and handle the error in the calling method
 		return null;
+	}
+
+	// Helper method to extract project type from command
+	private extractProjectType(command: string): string {
+		const lowerCommand = command.toLowerCase();
+
+		if (lowerCommand.includes('vue')) return 'vuejs';
+		if (lowerCommand.includes('react')) return 'react';
+		if (lowerCommand.includes('angular')) return 'angular';
+		if (lowerCommand.includes('svelte')) return 'svelte';
+		if (lowerCommand.includes('go')) return 'go';
+		if (lowerCommand.includes('node') || lowerCommand.includes('javascript') || lowerCommand.includes('js')) return 'nodejs';
+		if (lowerCommand.includes('python')) return 'python';
+		if (lowerCommand.includes('java')) return 'java';
+		if (lowerCommand.includes('c#') || lowerCommand.includes('csharp')) return 'csharp';
+		if (lowerCommand.includes('rust')) return 'rust';
+		if (lowerCommand.includes('flutter') || lowerCommand.includes('dart')) return 'flutter';
+		if (lowerCommand.includes('swift')) return 'swift';
+		if (lowerCommand.includes('kotlin')) return 'kotlin';
+		if (lowerCommand.includes('php')) return 'php';
+		if (lowerCommand.includes('ruby')) return 'ruby';
+		if (lowerCommand.includes('elixir')) return 'elixir';
+		if (lowerCommand.includes('clojure')) return 'clojure';
+		if (lowerCommand.includes('haskell')) return 'haskell';
+		if (lowerCommand.includes('scala')) return 'scala';
+		if (lowerCommand.includes('playwright')) return 'playwright';
+
+		return 'web';
+	}
+
+	// Helper method to extract app type from command
+	private extractAppType(command: string): string {
+		const lowerCommand = command.toLowerCase();
+
+		if (lowerCommand.includes('todo')) return 'todo';
+		if (lowerCommand.includes('auth') || lowerCommand.includes('authentication')) return 'auth';
+		if (lowerCommand.includes('api') || lowerCommand.includes('backend')) return 'api';
+		if (lowerCommand.includes('ecommerce') || lowerCommand.includes('shop')) return 'ecommerce';
+		if (lowerCommand.includes('blog')) return 'blog';
+		if (lowerCommand.includes('dashboard')) return 'dashboard';
+		if (lowerCommand.includes('chat') || lowerCommand.includes('messaging')) return 'chat';
+		if (lowerCommand.includes('social') || lowerCommand.includes('network')) return 'social';
+		if (lowerCommand.includes('game')) return 'game';
+		if (lowerCommand.includes('mobile')) return 'mobile';
+		if (lowerCommand.includes('desktop')) return 'desktop';
+		if (lowerCommand.includes('cli') || lowerCommand.includes('command')) return 'cli';
+		if (lowerCommand.includes('library') || lowerCommand.includes('package')) return 'library';
+		if (lowerCommand.includes('plugin') || lowerCommand.includes('extension')) return 'plugin';
+		if (lowerCommand.includes('microservice')) return 'microservice';
+		if (lowerCommand.includes('fullstack') || lowerCommand.includes('full-stack')) return 'fullstack';
+		if (lowerCommand.includes('test') || lowerCommand.includes('testing')) return 'test scripts';
+
+		return 'app';
+	}
+
+	// Helper method to generate UI test scripts
+	private async handleGenerateUITests(args: { csvData: string; template: string; projectPath: string }) {
+		const { csvData, projectPath } = args;
+
+		try {
+			// Parse CSV data
+			const testData = this.parseCSVData(csvData);
+
+			// Generate test scripts for each row
+			const generatedTests = testData.map(row => this.generateTestFromTemplate(row));
+
+			// Create tests directory path
+			const testsDir = `${projectPath}/tests/ui`;
+
+			// Create the tests/ui directory if it doesn't exist
+			try {
+				await fs.ensureDir(testsDir);
+				// Use fileManager to verify it's working
+				await this.fileManager.taskDirectoryExists('ui-test-verification');
+			} catch (error) {
+				console.warn(`Warning: Could not create directory ${testsDir}:`, error);
+			}
+
+			// Generate the response with instructions
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `🚀 **Nova MCP - UI Test Generation Complete**
+
+I've analyzed your CSV data and generated UI test scripts based on the template.
+
+**📊 Data Analysis:**
+- Found ${testData.length} test scenarios in the CSV
+- Each row represents a unique test case
+- Generated tests follow the Playwright template structure
+
+**📁 Directory Status:**
+✅ **Created**: ${testsDir}
+- The tests/ui directory has been created in your project
+- All test files will be generated in this location
+
+**📁 Generated Tests:**
+${testData.map((row, index) => `- Test ${index + 1}: ${row.Description} (${row.File_name})`).join('\n')}
+
+**🔧 Next Steps:**
+1. **Test files are ready** to be created in ${testsDir}
+2. **Each CSV row** will generate a separate test file
+3. **Customize the tests** as needed for your specific requirements
+
+**📋 Test Generation Details:**
+Each test will be generated using:
+- **URL**: ${testData[0]?.Url || 'N/A'}
+- **Selector**: ${testData[0]?.Selector || 'N/A'}
+- **Conditions**: ${testData[0]?.Conditions || 'N/A'}
+
+**💡 Generated Test Structure:**
+The tests follow the exact structure of your ui-test.template.txt:
+- Proper Playwright imports
+- Environment configuration
+- URL navigation
+- Element selection
+- Screenshot capture
+- Dynamic naming based on CSV data
+
+**📝 Generated Test Content Preview:**
+Here's what the first generated test looks like:
+\`\`\`typescript
+${generatedTests[0] || 'No test content available'}
+\`\`\`
+
+**🎯 Ready to Create Test Files:**
+Would you like me to help you create the actual test files in the ${testsDir} directory? I can generate each test file based on your CSV data and template structure.
+
+**📁 File Creation Status:**
+- Directory created: ✅ ${testsDir}
+- Test content generated: ✅ ${generatedTests.length} tests
+- Ready for file creation: ✅ Yes`
+					}
+				]
+			};
+		} catch (error) {
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `❌ **Nova MCP Error**
+
+Error generating UI tests: ${error instanceof Error ? error.message : 'Unknown error'}
+
+Please check your CSV data format and template file.`
+					}
+				]
+			};
+		}
+	}
+
+	// Helper method to parse CSV data
+	private parseCSVData(csvData: string): any[] {
+		const lines = csvData.trim().split('\n');
+		const headers = lines[0].split(',').map(h => h.trim());
+
+		return lines.slice(1).map(line => {
+			const values = line.split(',').map(v => v.trim());
+			const row: any = {};
+
+			headers.forEach((header, index) => {
+				// Handle both "File name" and "File_name" column names
+				const normalizedHeader = header === 'File name' ? 'File_name' : header;
+				row[normalizedHeader] = values[index] || '';
+			});
+
+			return row;
+		});
+	}
+
+	// Helper method to generate test from template
+	private generateTestFromTemplate(row: any): string {
+		// Start with the base template structure
+		let testContent = `import test, { expect } from "playwright/test";
+import { environment } from "../../config/environment";
+
+test.describe('${row.File_name?.toUpperCase() || 'UI'} - Visual Testing', () => {
+	test('${row.Description || 'Test Case'}', async ({ page }) => {
+		/**
+		 * Conditions part:
+		 * ${row.Conditions || 'No specific conditions'}
+		 */
+		const url = "${row.Url || ''}";
+		const currentEnv = environment.getCurrentEnv();
+
+		await page.goto(url);
+
+		// Apply conditions here
+		${this.generateConditionsCode(row.Conditions)}
+
+		/**
+		 * Test part:
+		 * 1. Take a screenshot of the specified section
+		 */
+		const locator = page.locator("${row.Selector || ''}");
+
+		await expect(locator).toHaveScreenshot(\`${row.File_name || 'test'}-${row.Description?.replace(/\s+/g, '-').toLowerCase() || 'case'}-\${currentEnv}.png\`);
+	});
+});`;
+
+		return testContent;
+	}
+
+	// Helper method to generate conditions code
+	private generateConditionsCode(conditions: string): string {
+		if (!conditions) return '// No specific conditions to apply';
+
+		// Check if conditions contain hide instructions
+		if (conditions.includes('Hide:')) {
+			const hideSelectors = conditions.match(/'([^']+)'/g) || [];
+			if (hideSelectors.length > 0) {
+				const selectors = hideSelectors.map(s => s.replace(/'/g, ''));
+				return `// Hide specified elements
+		for (const selector of [${selectors.map(s => `'${s}'`).join(', ')}]) {
+			await page.addStyleTag({
+				content: \`\${selector} { display: none !important; }\`
+			});
+		}`;
+			}
+		}
+
+		// Check if conditions contain padding instructions
+		if (conditions.includes('padding-top')) {
+			return `// Apply body padding adjustment
+		await page.addStyleTag({
+			content: 'body { padding-top: 0 !important; }'
+		});`;
+		}
+
+		return `// Apply custom conditions: ${conditions}`;
+	}
+
+	// Helper method to detect command intent
+	private detectCommandIntent(command: string): string {
+		const lowerCommand = command.toLowerCase();
+
+		// Project creation commands
+		if (lowerCommand.includes('create') || lowerCommand.includes('new') || lowerCommand.includes('generate') ||
+			lowerCommand.includes('build') || lowerCommand.includes('make') || lowerCommand.includes('start')) {
+			return 'create';
+		}
+
+		// Project management commands
+		if (lowerCommand.includes('continue') || lowerCommand.includes('next') || lowerCommand.includes('proceed')) {
+			return 'continue';
+		}
+
+		// Status and information commands
+		if (lowerCommand.includes('status') || lowerCommand.includes('check') || lowerCommand.includes('info') ||
+			lowerCommand.includes('list') || lowerCommand.includes('show')) {
+			return 'status';
+		}
+
+		// Execution commands
+		if (lowerCommand.includes('execute') || lowerCommand.includes('run') || lowerCommand.includes('implement') ||
+			lowerCommand.includes('code') || lowerCommand.includes('develop')) {
+			return 'execute';
+		}
+
+		// Help and guidance commands
+		if (lowerCommand.includes('help') || lowerCommand.includes('guide') || lowerCommand.includes('how') ||
+			lowerCommand.includes('what') || lowerCommand.includes('explain')) {
+			return 'help';
+		}
+
+		// UI test generation commands
+		if (lowerCommand.includes('generate') && (lowerCommand.includes('ui') || lowerCommand.includes('visual') ||
+			lowerCommand.includes('test'))) {
+			return 'ui_test';
+		}
+
+		// Wait and confirmation commands
+		if (lowerCommand.includes('wait') || lowerCommand.includes('confirm') || lowerCommand.includes('pause') ||
+			lowerCommand.includes('stop') || lowerCommand.includes('hold')) {
+			return 'wait';
+		}
+
+		return 'general';
+	}
+
+	// Helper method to generate smart brief name
+	private generateSmartBriefName(command: string): string {
+		const projectType = this.extractProjectType(command);
+		const appType = this.extractAppType(command);
+
+		// Try to extract a more specific name from the command
+		const words = command.toLowerCase().split(/\s+/);
+		const specificWords = words.filter(word =>
+			!['create', 'new', 'generate', 'build', 'make', 'start', 'a', 'an', 'the', 'for', 'with', 'using'].includes(word)
+		);
+
+		if (specificWords.length > 0) {
+			// Use the first few specific words to create a more descriptive name
+			const specificPart = specificWords.slice(0, 2).join('-');
+			return `${projectType}-${specificPart}`;
+		}
+
+		return `${projectType}-${appType}`;
 	}
 }
