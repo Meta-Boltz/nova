@@ -1,6 +1,6 @@
 {
   "name": "@meta-boltz/nova",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Nova - Intelligent Planning and Execution MCP for Cursor",
   "main": "dist/index.js",
   "bin": {

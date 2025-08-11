@@ -8,12 +8,10 @@ import fs from 'fs-extra';
 export class ToolHandler {
 	private taskManager: TaskManager;
 	private contentGenerator: ContentGenerator;
-	private fileManager: FileManager;
 
-	constructor(taskManager: TaskManager, fileManager: FileManager, _aiProcessor: AIProcessor) {
+	constructor(taskManager: TaskManager, _fileManager: FileManager, _aiProcessor: AIProcessor) {
 		this.taskManager = taskManager;
 		this.contentGenerator = new ContentGenerator();
-		this.fileManager = fileManager;
 	}
 
 	getAvailableTools() {
@@ -1086,8 +1084,6 @@ Please try again or check the MCP configuration.`
 			// Create the tests/ui directory if it doesn't exist
 			try {
 				await fs.ensureDir(testsDir);
-				// Use fileManager to verify it's working
-				await this.fileManager.taskDirectoryExists('ui-test-verification');
 			} catch (error) {
 				console.warn(`Warning: Could not create directory ${testsDir}:`, error);
 			}
