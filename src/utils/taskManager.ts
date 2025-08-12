@@ -42,6 +42,14 @@ export class TaskManager {
 		task.status = 'planning';
 		task.updatedAt = new Date();
 
+		// Check and recreate missing files before proceeding
+		const fileStatus = await this.fileManager.checkRequiredFilesExist(briefName);
+		if (!fileStatus.requirementsExists) {
+			// Recreate requirements file if missing
+			const requirementsContent = await this.aiProcessor.generateRequirements(task.name, briefName);
+			await this.fileManager.createRequirementsFile(briefName, requirementsContent);
+		}
+
 		// Read requirements and generate plan
 		const requirementsContent = await this.fileManager.readRequirementsFile(briefName);
 		const planContent = await this.aiProcessor.generatePlan(requirementsContent);
@@ -56,6 +64,22 @@ export class TaskManager {
 
 		task.status = 'tasks';
 		task.updatedAt = new Date();
+
+		// Check and recreate missing files before proceeding
+		const fileStatus = await this.fileManager.checkRequiredFilesExist(briefName);
+
+		// Ensure requirements exist
+		if (!fileStatus.requirementsExists) {
+			const requirementsContent = await this.aiProcessor.generateRequirements(task.name, briefName);
+			await this.fileManager.createRequirementsFile(briefName, requirementsContent);
+		}
+
+		// Ensure plan exists
+		if (!fileStatus.planExists) {
+			const requirementsContent = await this.fileManager.readRequirementsFile(briefName);
+			const planContent = await this.aiProcessor.generatePlan(requirementsContent);
+			await this.fileManager.createPlanFile(briefName, planContent);
+		}
 
 		// Read plan and generate tasks
 		const planContent = await this.fileManager.readPlanFile(briefName);
@@ -72,6 +96,28 @@ export class TaskManager {
 
 		task.status = 'executing';
 		task.updatedAt = new Date();
+
+		// Check and recreate missing files before proceeding
+		const fileStatus = await this.fileManager.checkRequiredFilesExist(briefName);
+
+		// Ensure all required files exist
+		if (!fileStatus.requirementsExists) {
+			const requirementsContent = await this.aiProcessor.generateRequirements(task.name, briefName);
+			await this.fileManager.createRequirementsFile(briefName, requirementsContent);
+		}
+
+		if (!fileStatus.planExists) {
+			const requirementsContent = await this.fileManager.readRequirementsFile(briefName);
+			const planContent = await this.aiProcessor.generatePlan(requirementsContent);
+			await this.fileManager.createPlanFile(briefName, planContent);
+		}
+
+		if (!fileStatus.tasksExists) {
+			const planContent = await this.fileManager.readPlanFile(briefName);
+			const tasks = await this.aiProcessor.generateTasks(planContent);
+			const tasksContent = await this.fileManager.generateTasksTemplate(tasks);
+			await this.fileManager.createTasksFile(briefName, tasksContent);
+		}
 	}
 
 	async executeTask(task: ExecutionTask, briefName: string): Promise<void> {
@@ -199,6 +245,23 @@ export class TaskManager {
 
 	async getTaskFiles(briefName: string): Promise<string[]> {
 		return await this.fileManager.getTaskFiles(briefName);
+	}
+
+	// New public methods for file checking and recreation
+	async checkRequiredFilesExist(briefName: string): Promise<{
+		requirementsExists: boolean;
+		planExists: boolean;
+		tasksExists: boolean;
+		missingFiles: string[];
+	}> {
+		return await this.fileManager.checkRequiredFilesExist(briefName);
+	}
+
+	async recreateMissingFiles(briefName: string, userRequest?: string): Promise<{
+		recreatedFiles: string[];
+		errors: string[];
+	}> {
+		return await this.fileManager.recreateMissingFiles(briefName, userRequest);
 	}
 
 	async validateTask(briefName: string): Promise<{

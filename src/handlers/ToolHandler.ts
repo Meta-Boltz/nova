@@ -3,7 +3,6 @@ import { FileManager } from '../utils/fileManager.js';
 import { AIProcessor } from '../utils/aiProcessor.js';
 import { NovaTask, ExecutionTask } from '../types.js';
 import { ContentGenerator } from '../generators/ContentGenerator.js';
-import fs from 'fs-extra';
 
 export class ToolHandler {
 	private taskManager: TaskManager;
@@ -187,6 +186,20 @@ export class ToolHandler {
 					},
 					required: ['csvData', 'template', 'projectPath']
 				}
+			},
+			{
+				name: 'nova_check_files',
+				description: 'Check if required files exist and recreate missing ones',
+				inputSchema: {
+					type: 'object',
+					properties: {
+						briefName: {
+							type: 'string',
+							description: 'Brief name of the task to check files for'
+						}
+					},
+					required: ['briefName']
+				}
 			}
 		];
 	}
@@ -226,6 +239,9 @@ export class ToolHandler {
 			case 'nova_generate_ui_tests':
 				return this.handleGenerateUITests(args as { csvData: string; template: string; projectPath: string });
 
+			case 'nova_check_files':
+				return this.handleCheckFiles(args as { briefName: string });
+
 			default:
 				return {
 					content: [
@@ -246,7 +262,8 @@ Available tools:
 - nova_list_tasks
 - nova_wait_for_user
 - nova_update_task_status
-- nova_generate_ui_tests`
+- nova_generate_ui_tests
+- nova_check_files`
 						}
 					]
 				};
@@ -499,7 +516,7 @@ I'm here to help you with any development task! Here's what I can do:
 - /nova status [project] - Check project status
 - /nova list tasks - Show all projects
 - /nova wait - Pause for confirmation
-- /nova generate ui tests - Generate UI test scripts from CSV data
+- /nova generate ui tests - Generate UI test scripts from CSV data (follows main workflow)
 
 **💡 Examples:**
 - /nova create a React todo app
@@ -518,8 +535,28 @@ I'm here to help you with any development task! Here's what I can do:
 - Testing and CI/CD
 - Database design
 - API development
-- UI/Visual testing with Playwright
+- UI/Visual testing with Playwright (follows main workflow)
 - And much more!
+
+**💡 How Nova MCP Works:**
+- **Guidance-Based**: I provide clear instructions and content for you to follow
+- **File Creation**: I guide you through creating the necessary project files
+- **Workflow Management**: I help you move through planning phases systematically
+- **Best Practices**: I ensure you follow proper development methodologies
+- **Consistent Workflow**: All projects follow the same pattern (requirements → plan → tasks → execution)
+
+**📋 Nova MCP Workflow (All Projects):**
+1. **Requirements Phase**: I help you define project requirements
+2. **Planning Phase**: I guide you through execution planning
+3. **Tasks Phase**: I help you break down the work into manageable tasks
+4. **Execution Phase**: I provide guidance for implementation
+
+**🔧 Special Note - UI Test Generation:**
+Even UI test generation follows the same main workflow:
+- **Requirements**: Define test framework and structure requirements
+- **Planning**: Plan folder creation and test generation strategy
+- **Tasks**: Break down into specific implementation tasks
+- **Execution**: Create tests/ui folder and generate .spec.ts files with proper names
 
 What would you like to create or work on today?`
 					}
@@ -530,9 +567,16 @@ What would you like to create or work on today?`
 				content: [
 					{
 						type: 'text',
-						text: `🚀 **Nova MCP - UI Test Generation**
+						text: `🚀 **Nova MCP - UI Test Generation (Main Workflow)**
 
 I can help you generate UI/visual test scripts based on CSV data and a template!
+
+**📋 IMPORTANT: Following Nova MCP Main Workflow**
+UI test generation follows the same workflow as all Nova projects:
+1. **Requirements Phase** - Define test requirements and structure
+2. **Planning Phase** - Plan the test implementation approach  
+3. **Tasks Phase** - Break down test creation into manageable tasks
+4. **Execution Phase** - Generate the actual test files
 
 **📋 What I Need:**
 1. **CSV Data File** - Your ui-test-data.csv with test scenarios
@@ -560,10 +604,27 @@ test('{{description}}', async ({ page }) => {
 \`\`\`
 
 **🎯 What I'll Generate:**
-- Individual test files for each CSV row
-- Proper Playwright test structure
-- Customized selectors and conditions
-- Organized test suite
+- **Nova MCP Workflow Guidance** following the main flow (requirements → plan → tasks → execution)
+- **Individual test content** for each CSV row
+- **Proper Playwright test structure** based on your template
+- **Clear instructions** for folder creation and file generation
+
+**📁 Expected Output Structure:**
+- **Tests MUST be in**: \`tests/ui\` folder (created if not exists)
+- **Test files MUST be named**: \`[File_name].spec.ts\` (from CSV File_name column)
+- **Proper folder hierarchy**: \`project-root/tests/ui/\`
+
+**💡 Nova MCP Workflow for UI Tests:**
+1. **Requirements Phase**: Define test framework, structure, and naming conventions
+2. **Planning Phase**: Plan folder creation and test generation strategy
+3. **Tasks Phase**: Break down into specific implementation tasks
+4. **Execution Phase**: Create folders and generate test files with proper names
+
+**🔧 Key Requirements:**
+- ✅ Tests MUST be in \`tests/ui\` folder
+- ✅ Test files MUST be named \`[File_name].spec.ts\` from CSV data
+- ✅ Follow Nova MCP main workflow (requirements → plan → tasks → execution)
+- ✅ Create folder structure if it doesn't exist
 
 Would you like me to help you generate the UI tests now? Please provide your CSV data and template file.`
 					}
@@ -666,6 +727,21 @@ Please try again or check the MCP configuration.`
 		const { briefName } = args;
 
 		try {
+			// Check for missing files before proceeding
+			const fileStatus = await this.taskManager.checkRequiredFilesExist(briefName);
+			let fileRecreationMessage = '';
+
+			if (fileStatus.missingFiles.length > 0) {
+				// Recreate missing files
+				const result = await this.taskManager.recreateMissingFiles(briefName);
+				if (result.recreatedFiles.length > 0) {
+					fileRecreationMessage = `\n\n⚠️ **Files Recreated**: The following files were missing and have been recreated:\n${result.recreatedFiles.map(file => `- \`${file}\``).join('\n')}`;
+				}
+				if (result.errors.length > 0) {
+					fileRecreationMessage += `\n\n❌ **Errors**: ${result.errors.join(', ')}`;
+				}
+			}
+
 			// Continue to planning phase
 			await this.taskManager.continueToPlanning(briefName);
 
@@ -676,7 +752,7 @@ Please try again or check the MCP configuration.`
 				content: [
 					{
 						type: 'text',
-						text: `📋 **Nova Translator - Planning Phase**
+						text: `📋 **Nova Translator - Planning Phase**${fileRecreationMessage}
 
 You are a Solution Architect, Project Manager, Senior QA.
 Help user to create a detailed execution plan for the ${briefName} project based on the requirements in .cursor/tasks/${briefName}/requirements.md.
@@ -720,6 +796,21 @@ Please try again or check the MCP configuration.`
 		const { briefName } = args;
 
 		try {
+			// Check for missing files before proceeding
+			const fileStatus = await this.taskManager.checkRequiredFilesExist(briefName);
+			let fileRecreationMessage = '';
+
+			if (fileStatus.missingFiles.length > 0) {
+				// Recreate missing files
+				const result = await this.taskManager.recreateMissingFiles(briefName);
+				if (result.recreatedFiles.length > 0) {
+					fileRecreationMessage = `\n\n⚠️ **Files Recreated**: The following files were missing and have been recreated:\n${result.recreatedFiles.map(file => `- \`${file}\``).join('\n')}`;
+				}
+				if (result.errors.length > 0) {
+					fileRecreationMessage += `\n\n❌ **Errors**: ${result.errors.join(', ')}`;
+				}
+			}
+
 			// Continue to tasks phase
 			await this.taskManager.continueToTasks(briefName);
 
@@ -729,7 +820,7 @@ Please try again or check the MCP configuration.`
 				content: [
 					{
 						type: 'text',
-						text: `📝 **Nova Translator - Tasks Phase**
+						text: `📝 **Nova Translator - Tasks Phase**${fileRecreationMessage}
 
 You are a Solution Architect, Project Manager, Senior QA.
 Help user to create a comprehensive task list for the ${briefName} project based on the plan in .cursor/tasks/${briefName}/plan.md.
@@ -773,6 +864,21 @@ Please try again or check the MCP configuration.`
 		const { briefName } = args;
 
 		try {
+			// Check for missing files before proceeding
+			const fileStatus = await this.taskManager.checkRequiredFilesExist(briefName);
+			let fileRecreationMessage = '';
+
+			if (fileStatus.missingFiles.length > 0) {
+				// Recreate missing files
+				const result = await this.taskManager.recreateMissingFiles(briefName);
+				if (result.recreatedFiles.length > 0) {
+					fileRecreationMessage = `\n\n⚠️ **Files Recreated**: The following files were missing and have been recreated:\n${result.recreatedFiles.map(file => `- \`${file}\``).join('\n')}`;
+				}
+				if (result.errors.length > 0) {
+					fileRecreationMessage += `\n\n❌ **Errors**: ${result.errors.join(', ')}`;
+				}
+			}
+
 			// Continue to execution phase
 			await this.taskManager.continueToExecution(briefName);
 
@@ -780,7 +886,7 @@ Please try again or check the MCP configuration.`
 				content: [
 					{
 						type: 'text',
-						text: `🚀 **Nova Translator - Execution Phase**
+						text: `🚀 **Nova Translator - Execution Phase**${fileRecreationMessage}
 
 You are a Senior Developer with 20+ years of experience.
 Help user to implement the ${briefName} project based on the requirements in .cursor/tasks/${briefName}/requirements.md, the plan in .cursor/tasks/${briefName}/plan.md, and the tasks in .cursor/tasks/${briefName}/tasks.md.
@@ -1008,6 +1114,190 @@ Please try again or check the MCP configuration.`
 		}
 	}
 
+	private async handleGenerateUITests(args: { csvData: string; template: string; projectPath: string }) {
+		const { csvData, projectPath } = args;
+
+		try {
+			// Parse CSV data
+			const testData = this.parseCSVData(csvData);
+
+			// Generate test scripts for each row
+			const generatedTests = testData.map(row => this.generateTestFromTemplate(row));
+
+			// Create tests directory path
+			const testsDir = `${projectPath}/tests/ui`;
+
+			// Generate the response with Nova MCP guidance following the main workflow
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `🚀 **Nova MCP - UI Test Generation (Following Main Workflow)**
+
+You are a Senior QA Engineer with expertise in Playwright testing.
+Help user to generate UI test scripts based on CSV data and template.
+
+**📋 IMPORTANT: Following Nova MCP Main Workflow**
+Before generating UI tests, we must follow the proper Nova workflow:
+1. **Requirements Phase** - Define test requirements and structure
+2. **Planning Phase** - Plan the test implementation approach
+3. **Tasks Phase** - Break down test creation into manageable tasks
+4. **Execution Phase** - Generate the actual test files
+
+**📊 Data Analysis:**
+- Found ${testData.length} test scenarios in the CSV
+- Each row represents a unique test case
+- Generated tests follow the Playwright template structure
+
+**📁 Required Directory Structure:**
+The tests MUST be created in: \`${testsDir}\`
+- If the \`tests/ui\` folder doesn't exist, it MUST be created
+- Each test file will be named: \`[File_name].spec.ts\` (from CSV data)
+
+**📝 Test File Naming Convention:**
+Based on your CSV data, the following test files will be generated:
+${testData.map((row, index) => `- \`${testsDir}/${row.File_name || `test-${index + 1}`}.spec.ts\` (${row.Description || 'Test Case'})`).join('\n')}
+
+**🔧 Next Steps (Nova MCP Workflow):**
+
+**Phase 1: Requirements**
+Create \`.cursor/tasks/ui-test-generation/requirements.md\` with:
+- Test framework requirements (Playwright)
+- Test data structure requirements
+- Folder structure requirements
+- Naming convention requirements
+
+**Phase 2: Planning**
+Create \`.cursor/tasks/ui-test-generation/plan.md\` with:
+- Test file generation strategy
+- Folder creation approach
+- Test content generation plan
+- Quality assurance steps
+
+**Phase 3: Tasks**
+Create \`.cursor/tasks/ui-test-generation/tasks.md\` with:
+- Task 1: Create tests/ui directory structure
+- Task 2: Generate individual test files
+- Task 3: Validate test file naming
+- Task 4: Ensure proper imports and dependencies
+
+**Phase 4: Execution**
+Follow the tasks to:
+1. **Create the directory**: \`${testsDir}\`
+2. **Generate each test file** using the content below
+3. **Ensure proper naming** based on CSV File_name column
+4. **Set up proper imports** and dependencies
+
+**📋 Generated Test Content Preview:**
+
+${testData.map((row, index) => `**Test ${index + 1}: ${row.Description || 'Test Case'}**
+File: \`${testsDir}/${row.File_name || `test-${index + 1}`}.spec.ts\`
+
+\`\`\`typescript
+${generatedTests[index] || 'No test content available'}
+\`\`\`
+
+---`).join('\n\n')}
+
+**🎯 Ready to Start Nova MCP Workflow:**
+1. **Start with requirements**: \`/nova create ui test generation requirements\`
+2. **Continue to planning**: \`/nova continue planning for ui-test-generation\`
+3. **Continue to tasks**: \`/nova continue tasks for ui-test-generation\`
+4. **Continue to execution**: \`/nova continue execution for ui-test-generation\`
+
+**💡 Key Requirements:**
+- ✅ Tests MUST be in \`tests/ui\` folder
+- ✅ Test files MUST be named \`[File_name].spec.ts\` from CSV data
+- ✅ Follow Nova MCP main workflow (requirements → plan → tasks → execution)
+- ✅ Create folder structure if it doesn't exist
+
+---
+*Generated by Nova MCP - UI Test Generation Phase (Following Main Workflow)*`
+					}
+				]
+			};
+		} catch (error) {
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `❌ **Nova MCP Error**
+
+Error generating UI tests: ${error instanceof Error ? error.message : 'Unknown error'}
+
+Please check your CSV data format and template file.`
+					}
+				]
+			};
+		}
+	}
+
+	private async handleCheckFiles(args: { briefName: string }) {
+		const { briefName } = args;
+
+		try {
+			const fileStatus = await this.taskManager.checkRequiredFilesExist(briefName);
+			let message = `📋 **Nova Translator - File Check for ${briefName}**\n\n`;
+
+			if (fileStatus.missingFiles.length === 0) {
+				message += `✅ **All required files for ${briefName} exist.**\n\n`;
+				message += `**Files Found:**\n`;
+				if (fileStatus.requirementsExists) message += `- \`requirements.md\`\n`;
+				if (fileStatus.planExists) message += `- \`plan.md\`\n`;
+				if (fileStatus.tasksExists) message += `- \`tasks.md\`\n`;
+				message += `\n**Next Steps:**\n- No files to recreate.`;
+			} else {
+				message += `❌ **Missing files for ${briefName}:**\n${fileStatus.missingFiles.map((file: string) => `- \`${file}\``).join('\n')}\n\n`;
+				message += `**Would you like to recreate these missing files?**\n`;
+				message += `\`/nova continue execution\` - Continue to execution phase (recreate files)\n`;
+				message += `\`/nova continue tasks\` - Continue to tasks phase (skip file recreation)\n`;
+				message += `\`/nova continue planning\` - Continue to planning phase (skip file recreation)\n`;
+				message += `\`/nova status\` - Check current project status`;
+			}
+
+			return {
+				content: [
+					{
+						type: 'text',
+						text: message
+					}
+				]
+			};
+		} catch (error) {
+			return {
+				content: [
+					{
+						type: 'text',
+						text: `❌ **Nova MCP Error**
+
+Error checking files: ${error instanceof Error ? error.message : 'Unknown error'}
+
+Please try again or check the MCP configuration.`
+					}
+				]
+			};
+		}
+	}
+
+	// Helper method to parse CSV data
+	private parseCSVData(csvData: string): any[] {
+		const lines = csvData.trim().split('\n');
+		const headers = lines[0].split(',').map((h: string) => h.trim());
+
+		return lines.slice(1).map((line: string) => {
+			const values = line.split(',').map((v: string) => v.trim());
+			const row: any = {};
+
+			headers.forEach((header: string, index: number) => {
+				// Handle both "File name" and "File_name" column names
+				const normalizedHeader = header === 'File name' ? 'File_name' : header;
+				row[normalizedHeader] = values[index] || '';
+			});
+
+			return row;
+		});
+	}
+
 	private findTaskById(_taskId: string): ExecutionTask | null {
 		// This is a simplified implementation - you might need to adjust based on your actual data structure
 		// For now, we'll return null and handle the error in the calling method
@@ -1068,120 +1358,6 @@ Please try again or check the MCP configuration.`
 	}
 
 	// Helper method to generate UI test scripts
-	private async handleGenerateUITests(args: { csvData: string; template: string; projectPath: string }) {
-		const { csvData, projectPath } = args;
-
-		try {
-			// Parse CSV data
-			const testData = this.parseCSVData(csvData);
-
-			// Generate test scripts for each row
-			const generatedTests = testData.map(row => this.generateTestFromTemplate(row));
-
-			// Create tests directory path
-			const testsDir = `${projectPath}/tests/ui`;
-
-			// Create the tests/ui directory if it doesn't exist
-			try {
-				await fs.ensureDir(testsDir);
-			} catch (error) {
-				console.warn(`Warning: Could not create directory ${testsDir}:`, error);
-			}
-
-			// Generate the response with instructions
-			return {
-				content: [
-					{
-						type: 'text',
-						text: `🚀 **Nova MCP - UI Test Generation Complete**
-
-I've analyzed your CSV data and generated UI test scripts based on the template.
-
-**📊 Data Analysis:**
-- Found ${testData.length} test scenarios in the CSV
-- Each row represents a unique test case
-- Generated tests follow the Playwright template structure
-
-**📁 Directory Status:**
-✅ **Created**: ${testsDir}
-- The tests/ui directory has been created in your project
-- All test files will be generated in this location
-
-**📁 Generated Tests:**
-${testData.map((row, index) => `- Test ${index + 1}: ${row.Description} (${row.File_name})`).join('\n')}
-
-**🔧 Next Steps:**
-1. **Test files are ready** to be created in ${testsDir}
-2. **Each CSV row** will generate a separate test file
-3. **Customize the tests** as needed for your specific requirements
-
-**📋 Test Generation Details:**
-Each test will be generated using:
-- **URL**: ${testData[0]?.Url || 'N/A'}
-- **Selector**: ${testData[0]?.Selector || 'N/A'}
-- **Conditions**: ${testData[0]?.Conditions || 'N/A'}
-
-**💡 Generated Test Structure:**
-The tests follow the exact structure of your ui-test.template.txt:
-- Proper Playwright imports
-- Environment configuration
-- URL navigation
-- Element selection
-- Screenshot capture
-- Dynamic naming based on CSV data
-
-**📝 Generated Test Content Preview:**
-Here's what the first generated test looks like:
-\`\`\`typescript
-${generatedTests[0] || 'No test content available'}
-\`\`\`
-
-**🎯 Ready to Create Test Files:**
-Would you like me to help you create the actual test files in the ${testsDir} directory? I can generate each test file based on your CSV data and template structure.
-
-**📁 File Creation Status:**
-- Directory created: ✅ ${testsDir}
-- Test content generated: ✅ ${generatedTests.length} tests
-- Ready for file creation: ✅ Yes`
-					}
-				]
-			};
-		} catch (error) {
-			return {
-				content: [
-					{
-						type: 'text',
-						text: `❌ **Nova MCP Error**
-
-Error generating UI tests: ${error instanceof Error ? error.message : 'Unknown error'}
-
-Please check your CSV data format and template file.`
-					}
-				]
-			};
-		}
-	}
-
-	// Helper method to parse CSV data
-	private parseCSVData(csvData: string): any[] {
-		const lines = csvData.trim().split('\n');
-		const headers = lines[0].split(',').map(h => h.trim());
-
-		return lines.slice(1).map(line => {
-			const values = line.split(',').map(v => v.trim());
-			const row: any = {};
-
-			headers.forEach((header, index) => {
-				// Handle both "File name" and "File_name" column names
-				const normalizedHeader = header === 'File name' ? 'File_name' : header;
-				row[normalizedHeader] = values[index] || '';
-			});
-
-			return row;
-		});
-	}
-
-	// Helper method to generate test from template
 	private generateTestFromTemplate(row: any): string {
 		// Start with the base template structure
 		let testContent = `import test, { expect } from "playwright/test";

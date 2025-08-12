@@ -9,6 +9,7 @@ Nova is a Model Context Protocol (MCP) server that provides intelligent planning
 - **Task Management**: Break down plans into executable tasks
 - **Execution Tracking**: Monitor progress and status of tasks
 - **Cursor Integration**: Seamless integration with Cursor IDE
+- **🆕 File Recreation & Recovery**: Automatically detects and recreates missing files to ensure workflow continuity
 
 ## 📁 Project Structure
 
