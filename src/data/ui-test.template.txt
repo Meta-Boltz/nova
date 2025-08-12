@@ -1,15 +1,13 @@
 import test, { expect } from "playwright/test";
 import { environment } from "../../config/environment";
 
-test.describe('PDP - Visual Testing', () => {
-	test('Product Top Section', async ({ page }) => {
+test.describe('${row.File_name?.toUpperCase() || 'UI'} - Visual Testing', () => {
+	test('${row.Description || 'Test Case'}', async ({ page }) => {
 		/**
 		 * Conditions part:
-		 * 1. Go to the PDP page
-		 * 2. Hide the header, modal backdrop, leaderboard block, and onetrust banner
-		 * 3. Hide the body padding-top
+		 * ${row.Conditions || 'No specific conditions'}
 		 */
-		const url = environment.buildUrl("/adult-diapers/adult-diapers-with-tabs/northshore-megamax-tab-style-briefs");
+		const url = environment.buildUrl("${row.Url || ''}");
 		const currentEnv = environment.getCurrentEnv();
 
 		await page.goto(url);
@@ -26,10 +24,10 @@ test.describe('PDP - Visual Testing', () => {
 
 		/**
 		 * Test part:
-		 * 1. Take a screenshot of the product top section
+		 * 1. Take a screenshot of the specified section
 		 */
-		const locator = page.locator('div[data-component^="productContainer"]');
+		const locator = page.locator("${row.Selector || ''}");
 
-		await expect(locator).toHaveScreenshot(`pdp-product-top-section-${currentEnv}.png`);
+		await expect(locator).toHaveScreenshot(\`${row.File_name || 'test'}-${row.Description?.replace(/\s+/g, '-').toLowerCase() || 'case'}-\${currentEnv}.png\`);
 	});
 });

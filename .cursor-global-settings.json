@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "nova": {
+      "command": "npx",
+      "args": ["-y", "@meta-boltz/nova"],
+      "env": {
+        "NOVA_TASKS_DIR": ".cursor/tasks",
+        "NOVA_AUTO_OPEN": "true",
+        "NOVA_NOTIFICATIONS": "true"
+      }
+    }
+  }
+}

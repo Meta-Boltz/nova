@@ -133,6 +133,65 @@ Add the following to your Cursor configuration:
    }
    ```
 
+## 🚨 Important: `/nova` Command Setup
+
+**If you're getting the error "The `/nova` command isn't activating the Nova MCP"**, this is a **configuration issue, not a code problem**. Here's how to fix it:
+
+### Quick Fix (Recommended)
+
+1. **Run the setup script**:
+   ```bash
+   # Linux/macOS
+   chmod +x setup-nova-mcp.sh
+   ./setup-nova-mcp.sh
+   
+   # Windows
+   setup-nova-mcp.bat
+   ```
+
+2. **Restart Cursor** to load the new MCP configuration
+
+3. **Test the command**: Type `/nova` in Cursor
+
+### Manual Setup
+
+If the setup script doesn't work, manually create the configuration:
+
+1. **Project-specific** (recommended): Create `.cursor/settings.json` in your project root
+2. **Global**: Add to your Cursor global settings
+
+Copy this configuration:
+```json
+{
+  "mcpServers": {
+    "nova": {
+      "command": "npx",
+      "args": ["-y", "@meta-boltz/nova"],
+      "env": {
+        "NOVA_TASKS_DIR": ".cursor/tasks",
+        "NOVA_AUTO_OPEN": "true",
+        "NOVA_NOTIFICATIONS": "true"
+      }
+    }
+  }
+}
+```
+
+### Why This Happens
+
+- **`/nova` is not a built-in Cursor command** - it needs configuration
+- **Nova MCP server is working perfectly** - the issue is Cursor's configuration
+- **MCP tools are available** - you can use `mcp_nova_nova_*` functions as a workaround
+
+### Troubleshooting
+
+- **Restart Cursor** after configuration changes
+- **Check MCP status** in Cursor's status bar
+- **Verify configuration file location** and syntax
+- **Use explicit MCP calls** if `/nova` still doesn't work
+
+For detailed troubleshooting, see [Nova Command Activation Fix](docs/NOVA-COMMAND-ACTIVATION-FIX.md).
+
 ## 🔧 Development
 
 ### Available Scripts
